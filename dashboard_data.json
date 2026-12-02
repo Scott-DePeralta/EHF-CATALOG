@@ -1,8 +1,8 @@
 {
- "version": "3.290",
- "built": "2026-12-01T00:41:14.727559+00:00",
+ "version": "3.291",
+ "built": "2026-12-02T09:48:04.772520+00:00",
  "counts": {
-  "Flower": 53,
+  "Flower": 60,
   "PreRoll": 31,
   "Vape": 47,
   "Edibles": 68,
@@ -12,7 +12,57 @@
   "GelCaps": 7
  },
  "changes": {
-  "added": [],
+  "added": [
+   {
+    "tab": "Flower",
+    "name": "VANILLA CAKE",
+    "price": "LB:1300.0|\u00bdLB:715.0|\u00bcLB:375.0|OZ:105.0",
+    "stock": "0.75",
+    "cann": ""
+   },
+   {
+    "tab": "Flower",
+    "name": "BLUE NERDZ",
+    "price": "LB:1300.0|\u00bdLB:715.0|\u00bcLB:375.0|OZ:105.0",
+    "stock": "3.25",
+    "cann": ""
+   },
+   {
+    "tab": "Flower",
+    "name": "BLACK CHERRY GELATO",
+    "price": "LB:1300.0|\u00bdLB:715.0|\u00bcLB:375.0|OZ:105.0",
+    "stock": "1",
+    "cann": ""
+   },
+   {
+    "tab": "Flower",
+    "name": "ZOAPAYA",
+    "price": "LB:1350.0|\u00bdLB:745.0|\u00bcLB:390.0|OZ:110.0",
+    "stock": "3",
+    "cann": ""
+   },
+   {
+    "tab": "Flower",
+    "name": "RASPBERRY",
+    "price": "LB:1250.0|\u00bdLB:690.0|\u00bcLB:360.0|OZ:100.0",
+    "stock": "1",
+    "cann": ""
+   },
+   {
+    "tab": "Flower",
+    "name": "PINK CERTZ",
+    "price": "LB:1150.0|\u00bdLB:635.0|\u00bcLB:335.0|OZ:90.0",
+    "stock": "0.25",
+    "cann": ""
+   },
+   {
+    "tab": "Flower",
+    "name": "CARTIER RUNTZ",
+    "price": "LB:1250.0|\u00bdLB:690.0|\u00bcLB:360.0|OZ:100.0",
+    "stock": "unknown",
+    "cann": ""
+   }
+  ],
   "removed": [],
   "price_changes": [],
   "went_oos": [],
