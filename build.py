@@ -1272,10 +1272,29 @@ CATALOG_GATE_MESSAGE = ('This price list is for established wholesale accounts. 
 #  public site in one build, without deleting anything from the spreadsheet.
 #  The sheet keeps every row; only publication stops. Reversing it is one edit.
 #
-#     CATALOG_PUBLISH_ONLY = []                         # everything (default)
+#     CATALOG_PUBLISH_ONLY = []                         # everything
 #     CATALOG_PUBLISH_ONLY = ['TOPICALS', 'GELCAPS']    # CBD lines only
 #     CATALOG_PUBLISH_ONLY = ['NONE']                   # nothing at all
-CATALOG_PUBLISH_ONLY = []
+#
+#  SET 2026-12-11, the night the federal hemp definition changed.
+#
+#  FLOWER, PREROLL, VAPE, EDIBLES, EXTRACTS and SYRUP no longer publish. Every
+#  one of them falls outside the hemp definition as of this date — flower and
+#  pre-rolls on total THC inclusive of THCA, edibles and syrup on the 0.4 mg
+#  per-container cap, the vapes since 12 November on cannabinoids the plant
+#  cannot produce. A public, priced, standing offer to ship them is not a thing
+#  to leave up while it gets sorted out.
+#
+#  TOPICALS and GELCAPS still publish. CBD is not banned by name and these are
+#  plausibly inside the definition — but "plausibly" is doing real work there,
+#  because the current COAs were run against a delta-9 test that no longer
+#  exists and cannot speak to total THC. When fresh panels come back these are
+#  either confirmed or they come down too. To go fully dark before then, set
+#  this to ['NONE'].
+#
+#  Nothing was deleted. Every row is still on the spreadsheet; only publication
+#  stopped. Reversing it is one edit.
+CATALOG_PUBLISH_ONLY = ['TOPICALS', 'GELCAPS']
 
 #  Shown at the top of the catalog whenever CATALOG_PUBLISH_ONLY is narrowing
 #  what publishes, so the page explains itself rather than looking broken.
