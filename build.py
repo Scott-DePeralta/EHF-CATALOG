@@ -1219,6 +1219,219 @@ def build_generic_js(items, const_name):
     lines.append('];')
     return '\n'.join(lines)
 
+# ── ACCESS GATE AND PRODUCT SUPPRESSION ──────────────────────────────────────
+#
+#  Two independent switches, added 11 December 2026.
+#
+#  ── WHAT THE GATE IS, AND IS NOT ────────────────────────────────────────
+#
+#  CATALOG_GATE_PASSWORD puts a password screen in front of the catalog. It is
+#  worth being precise about what that buys, because it is easy to assume it
+#  buys more:
+#
+#    IT DOES stop casual visitors, competitors and crawlers from reading
+#    wholesale pricing off the open web. That is a normal reason for a B2B
+#    price list to sit behind a login, and it is the reason this exists.
+#
+#    IT DOES NOT secure anything. This is a static site. The product data,
+#    the prices and this password all ship to the browser inside the page,
+#    and anyone who opens View Source has them. A determined person is not
+#    slowed down for a second.
+#
+#    IT DOES NOT change what the page is. A gated offer to sell is still an
+#    offer to sell. If a product should not be listed, the fix is to not list
+#    it — see CATALOG_PUBLISH_ONLY below — not to put a password in front of
+#    it.
+#
+#  For a gate that actually holds, Netlify has server-side password protection
+#  on its paid plans (Site settings → Access control). That one is checked
+#  before any HTML leaves the server, so the page source never reaches an
+#  unauthorised visitor. If the gate matters, use that and leave this off.
+#
+#  SHARED LINKS: by default the gate applies to everyone, including customers
+#  opening a link a rep sent them. That makes the share feature much less
+#  useful — the recipient hits a password wall. Set CATALOG_GATE_ALLOW_SHARED
+#  to True to let ?s= links through, or hand the password out to accounts.
+CATALOG_GATE_PASSWORD = 'MakeHempGreatAgain'
+CATALOG_GATE_ALLOW_SHARED = False
+CATALOG_GATE_HEADING = 'Wholesale access'
+CATALOG_GATE_MESSAGE = ('This price list is for established wholesale accounts. '
+                        'Enter the access password to continue, or contact your rep.')
+
+#  ── WHICH PRODUCT LINES PUBLISH ─────────────────────────────────────────
+#
+#  Empty list = publish everything, which is the behaviour this file had
+#  before. Otherwise ONLY the named tabs are published and the rest are
+#  emitted as empty arrays, so the catalog builds normally with those
+#  categories simply absent.
+#
+#  The tab names are the constant names: FLOWER, PREROLL, VAPE, EDIBLES,
+#  EXTRACTS, SYRUP, TOPICALS, GELCAPS.
+#
+#  Set after 11 December 2026 this is how a non-compliant line comes off the
+#  public site in one build, without deleting anything from the spreadsheet.
+#  The sheet keeps every row; only publication stops. Reversing it is one edit.
+#
+#     CATALOG_PUBLISH_ONLY = []                         # everything (default)
+#     CATALOG_PUBLISH_ONLY = ['TOPICALS', 'GELCAPS']    # CBD lines only
+#     CATALOG_PUBLISH_ONLY = ['NONE']                   # nothing at all
+CATALOG_PUBLISH_ONLY = []
+
+#  Shown at the top of the catalog whenever CATALOG_PUBLISH_ONLY is narrowing
+#  what publishes, so the page explains itself rather than looking broken.
+CATALOG_SUPPRESSED_NOTICE = (
+    'Parts of our catalog are temporarily unavailable while we complete '
+    'compliance review. Please contact your rep for current availability.')
+
+
+def suppress_tab(const_name, js, log=True):
+    """Return an empty array for a tab that is not publishing.
+
+    Takes the already-built JS so the caller does not have to care whether a
+    tab is suppressed — it passes everything through this and gets back either
+    what it gave or an empty array.
+    """
+    allow = [t.strip().upper() for t in (CATALOG_PUBLISH_ONLY or []) if t.strip()]
+    if not allow:
+        return js
+    if const_name.upper() in allow:
+        return js
+    if log:
+        print(f'    [SUPPRESSED] {const_name} is not published this build')
+    return f'const {const_name}=[];'
+
+
+GATE_HTML = r"""<!-- EHF-GATE -->
+<style>
+#ehfGate{position:fixed;inset:0;z-index:99999;background:#07120C;display:flex;
+  align-items:center;justify-content:center;padding:24px;
+  font-family:'DM Sans',system-ui,-apple-system,sans-serif}
+#ehfGate.off{display:none}
+#ehfGate .gcard{width:100%;max-width:420px;background:#0C1B12;
+  border:1px solid rgba(201,162,39,.3);border-radius:16px;padding:30px 26px;
+  box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#ehfGate h2{margin:0 0 6px;font-size:20px;color:#fff;font-weight:800;letter-spacing:-.01em}
+#ehfGate .gbrand{font-size:10px;letter-spacing:.22em;text-transform:uppercase;
+  color:#C9A227;font-weight:800;margin-bottom:16px}
+#ehfGate p{margin:0 0 18px;font-size:14px;line-height:1.65;color:#8FA896}
+#ehfGate input{width:100%;box-sizing:border-box;background:#12261B;
+  border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:14px;
+  color:#fff;font-size:16px;font-family:inherit;min-height:50px}
+#ehfGate input:focus{outline:none;border-color:#C9A227}
+#ehfGate button{width:100%;margin-top:10px;background:linear-gradient(96deg,#C9A227,#A5872B);
+  color:#1A1400;border:0;border-radius:11px;padding:15px;font-size:15px;font-weight:800;
+  font-family:inherit;cursor:pointer;min-height:50px}
+#ehfGate .gerr{margin-top:12px;font-size:13.5px;color:#E8927C;display:none}
+#ehfGate .gerr.on{display:block}
+#ehfGate .ghelp{margin-top:18px;font-size:12.5px;line-height:1.7;color:#6E8678}
+#ehfGate .ghelp a{color:#C9A227;text-decoration:none}
+</style>
+<div id="ehfGate" role="dialog" aria-modal="true" aria-labelledby="ehfGateH">
+  <div class="gcard">
+    <div class="gbrand">Exclusive Hemp Farms</div>
+    <h2 id="ehfGateH">__HEADING__</h2>
+    <p>__MESSAGE__</p>
+    <form id="ehfGateF" autocomplete="off">
+      <input id="ehfGateP" type="password" placeholder="Access password"
+             aria-label="Access password" autocomplete="current-password">
+      <button type="submit">Enter</button>
+      <div class="gerr" id="ehfGateE">That password is not right.</div>
+    </form>
+    <div class="ghelp">Don't have it? Call <a href="tel:4084444367">(408)&nbsp;444-HEMP</a>
+      or ask your rep.</div>
+  </div>
+</div>
+<script>
+/* Access gate.
+   Cosmetic by construction — see the long note in build.py. This keeps
+   wholesale pricing off the open web; it is not access control, because on a
+   static site the page source holds everything including this check. Netlify's
+   own server-side password protection is the real version. */
+(function(){
+  var PW = '__PASSWORD__';
+  var ALLOW_SHARED = __ALLOW_SHARED__;
+  var KEY = 'ehfGateOk';
+  var g = document.getElementById('ehfGate');
+  if (!g) return;
+
+  function openUp(){
+    g.className = 'off';
+    try { document.documentElement.style.overflow = ''; } catch(e){}
+  }
+
+  try {
+    if (localStorage.getItem(KEY) === '1') { openUp(); return; }
+  } catch(e){}
+
+  /* A customer opening a link a rep sent them has not been given the password.
+     With this on, those links go straight through; with it off they do not,
+     and the share feature only works for people who already hold it. */
+  try {
+    if (ALLOW_SHARED && /[?&]s=/.test(location.search)) { openUp(); return; }
+  } catch(e){}
+
+  try { document.documentElement.style.overflow = 'hidden'; } catch(e){}
+
+  var f = document.getElementById('ehfGateF');
+  var inp = document.getElementById('ehfGateP');
+  var err = document.getElementById('ehfGateE');
+  if (f) f.addEventListener('submit', function(e){
+    e.preventDefault();
+    var v = String((inp && inp.value) || '').trim();
+    if (v.toLowerCase() === PW.toLowerCase()){
+      try { localStorage.setItem(KEY, '1'); } catch(e2){}
+      openUp();
+    } else {
+      if (err) err.className = 'gerr on';
+      if (inp){ inp.value = ''; inp.focus(); }
+    }
+  });
+  setTimeout(function(){ try { inp && inp.focus(); } catch(e){} }, 120);
+})();
+</script>
+<!-- /EHF-GATE -->"""
+
+
+def gate_html():
+    """The gate markup, or '' when no password is set."""
+    pw = (CATALOG_GATE_PASSWORD or '').strip()
+    if not pw:
+        return ''
+    return (GATE_HTML
+            .replace('__PASSWORD__', pw.replace('\\', '\\\\').replace("'", "\\'"))
+            .replace('__ALLOW_SHARED__', 'true' if CATALOG_GATE_ALLOW_SHARED else 'false')
+            .replace('__HEADING__', html_escape(CATALOG_GATE_HEADING))
+            .replace('__MESSAGE__', html_escape(CATALOG_GATE_MESSAGE)))
+
+
+def html_escape(s):
+    return (str(s).replace('&', '&amp;').replace('<', '&lt;')
+            .replace('>', '&gt;').replace('"', '&quot;'))
+
+
+SUPPRESSED_NOTICE_HTML = r"""<!-- EHF-SUPPRESSED -->
+<div style="background:linear-gradient(94deg,#1A1400,#2E2408 46%,#1A1400);
+  border-bottom:1px solid rgba(201,162,39,.4);padding:11px 16px;position:relative;z-index:30;
+  font-family:'DM Sans',system-ui,sans-serif">
+  <div style="max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:13px;
+    flex-wrap:wrap">
+    <span style="flex:0 0 auto;background:#C9A227;color:#1A1400;border-radius:5px;
+      padding:3px 9px;font-size:10px;font-weight:900;letter-spacing:.13em;
+      text-transform:uppercase">Notice</span>
+    <span style="flex:1;min-width:200px;font-size:14px;line-height:1.5;color:#F0E2BC"
+      >__NOTICE__</span>
+  </div>
+</div>
+<!-- /EHF-SUPPRESSED -->"""
+
+
+def suppressed_notice_html():
+    allow = [t.strip().upper() for t in (CATALOG_PUBLISH_ONLY or []) if t.strip()]
+    if not allow:
+        return ''
+    return SUPPRESSED_NOTICE_HTML.replace('__NOTICE__', html_escape(CATALOG_SUPPRESSED_NOTICE))
+
+
 # ── CATALOG SHARING ──────────────────────────────────────────────────────────
 #
 #  A rep opens the catalog, ticks what they want to send, and gets a link for a
@@ -3487,6 +3700,16 @@ def clean_index(html):
     html, _n = re.subn(r'<!-- EHF-SHARE -->[\s\S]*?<!-- /EHF-SHARE -->\s*', '', html)
     if _n: notes.append(f'removed {_n} previous share block(s)')
 
+    # ── 4d. The access gate and the suppressed-catalog notice.
+    #
+    #  Stripped and re-inserted every build, same reasoning as the share block:
+    #  an edited block is no longer recognised by its own text, so without
+    #  sentinels it gets appended a second time rather than replaced.
+    html, _n = re.subn(r'<!-- EHF-GATE -->[\s\S]*?<!-- /EHF-GATE -->\s*', '', html)
+    if _n: notes.append(f'removed {_n} previous access gate(s)')
+    html, _n = re.subn(r'<!-- EHF-SUPPRESSED -->[\s\S]*?<!-- /EHF-SUPPRESSED -->\s*', '', html)
+    if _n: notes.append(f'removed {_n} previous catalog notice(s)')
+
     # ── 5a. The heading above the form.
     #
     #  It said "REQUEST WHOLESALE PRICING" on a page where every price is
@@ -3683,6 +3906,18 @@ def main():
         print(f'    [PROBLEM] {_fp}')
         _audit_problems.append(_fp)
 
+    # CATALOG_PUBLISH_ONLY decides which of these actually reach the site. A
+    # suppressed tab is injected as an empty array, so the page builds normally
+    # with that category simply absent. Nothing is removed from the spreadsheet.
+    flower_js   = suppress_tab('FLOWER',   flower_js)
+    preroll_js  = suppress_tab('PREROLL',  preroll_js)
+    vape_js     = suppress_tab('VAPE',     vape_js)
+    edibles_js  = suppress_tab('EDIBLES',  edibles_js)
+    extracts_js = suppress_tab('EXTRACTS', extracts_js)
+    syrup_js    = suppress_tab('SYRUP',    syrup_js)
+    topicals_js = suppress_tab('TOPICALS', topicals_js)
+    gelcaps_js  = suppress_tab('GELCAPS',  gelcaps_js)
+
     html = inject(html, 'FLOWER',   flower_js,   'PREROLL')
     html = inject(html, 'PREROLL',  preroll_js,  'VAPE')
     html = inject(html, 'VAPE',     vape_js,     'EDIBLES')
@@ -3696,6 +3931,29 @@ def main():
     # is exactly what the next build's inject() replaces, so putting it here is
     # what keeps it from being silently deleted.
     html = inject(html, 'GELCAPS',  gelcaps_js + '\n\n' + share_runtime_js(),  'TABS')
+
+    # The access gate goes in directly after <body> so it paints before the
+    # catalog does — a gate that appears a moment after the prices have already
+    # rendered is not a gate at all.
+    _gate = gate_html()
+    if _gate and '<!-- EHF-GATE -->' not in html:
+        _m = re.search(r'<body[^>]*>', html)
+        if _m:
+            html = html[:_m.end()] + '\n' + _gate + html[_m.end():]
+            print('    access gate in place')
+        else:
+            _audit_problems.append('*The access gate could not be added* — index.html has no '
+                                   '<body> tag. The catalog is NOT gated.')
+
+    # The notice explaining a narrowed catalog, directly after the gate.
+    _sup = suppressed_notice_html()
+    if _sup and '<!-- EHF-SUPPRESSED -->' not in html:
+        _m2 = re.search(r'<body[^>]*>', html)
+        if _m2:
+            _at = html.find('<!-- /EHF-GATE -->')
+            _at = (_at + len('<!-- /EHF-GATE -->')) if _at >= 0 else _m2.end()
+            html = html[:_at] + '\n' + _sup + html[_at:]
+            print('    suppressed-catalog notice in place')
 
     # The share interface. clean_index() stripped any previous copy above, so
     # this adds exactly one.
